@@ -4,6 +4,15 @@
 
 #include <boost/variant2/variant.hpp>
 #include <boost/core/lightweight_test_trait.hpp>
+#include <boost/config.hpp>
+#include <boost/config/pragma_message.hpp>
+
+#if defined(BOOST_GCC) && BOOST_GCC < 50000
+
+BOOST_PRAGMA_MESSAGE( "Test skipped because BOOST_GCC < 50000" )
+int main() {}
+
+#else
 
 int main()
 {
@@ -27,3 +36,5 @@ int main()
 
     return boost::report_errors();
 }
+
+#endif
