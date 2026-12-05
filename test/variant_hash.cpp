@@ -34,13 +34,13 @@ template<template<class...> class Hash, class T1, class T2, class T3> void test(
 
 template<template<class...> class Hash, class T> void test2()
 {
-    variant<T> v1( 0 );
+    variant<T> v1( static_cast<T>( 0 ) );
     std::size_t h1 = Hash<decltype(v1)>()( v1 );
 
-    variant<T> v2( 1 );
+    variant<T> v2( static_cast<T>( 1 ) );
     std::size_t h2 = Hash<decltype(v2)>()( v2 );
 
-    variant<T> v3( 2 );
+    variant<T> v3( static_cast<T>( 2 ) );
     std::size_t h3 = Hash<decltype(v3)>()( v3 );
 
     BOOST_TEST_NE( h1, h2 );

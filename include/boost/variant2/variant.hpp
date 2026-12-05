@@ -946,12 +946,14 @@ template<> struct overload<>
 template<class T1, class... T> struct overload<T1, T...>: overload<T...>
 {
     using overload<T...>::operator();
-    mp11::mp_identity<T1> operator()(T1) const;
+
+    template<class U, class En = mp11::mp_if< is_convertible_without_narrowing<U, T1>, void > >
+        mp11::mp_identity<T1> operator()( U&&, T1 ) const;
 };
 
 #if BOOST_WORKAROUND( BOOST_MSVC, < 1930 )
 
-template<class U, class... T> using resolve_overload_type_ = decltype( overload<T...>()(std::declval<U>()) );
+template<class U, class... T> using resolve_overload_type_ = decltype( overload<T...>()( std::declval<U>(), std::declval<U>() ) );
 
 template<class U, class... T> struct resolve_overload_type_impl: mp11::mp_defer< resolve_overload_type_, U, T... >
 {
@@ -961,7 +963,7 @@ template<class U, class... T> using resolve_overload_type = typename resolve_ove
 
 #else
 
-template<class U, class... T> using resolve_overload_type = typename decltype( overload<T...>()(std::declval<U>()) )::type;
+template<class U, class... T> using resolve_overload_type = typename decltype( overload<T...>()( std::declval<U>(), std::declval<U>() ) )::type;
 
 #endif
 

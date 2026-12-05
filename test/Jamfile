@@ -190,3 +190,5 @@ run variant_lt_2.cpp ;
 run variant_le_2.cpp ;
 
 run is_convertible_without_narrowing.cpp ;
+
+run variant_value_construct2.cpp ;
