@@ -914,6 +914,16 @@ template<class T0, class T1, class T2, class T3, class T4, class T5, class T6, c
     template<std::size_t I> constexpr mp11::mp_at_c<mp11::mp_list<T...>, I-10> const& get( mp11::mp_size_t<I> ) const noexcept { return rest_.get( mp11::mp_size_t<I-10>() ); }
 };
 
+// is_convertible_without_narrowing
+
+template<class From, class To, class En = void>
+struct is_convertible_without_narrowing:
+    std::false_type {};
+
+template<class From, class To>
+struct is_convertible_without_narrowing<From, To, decltype( mp11::mp_identity_t<To[1]>{ std::declval<From>() }, void() )>:
+    std::true_type {};
+
 // resolve_overload_*
 
 template<class... T> struct overload;
