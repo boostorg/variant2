@@ -922,6 +922,8 @@ template<class T> using remove_cvref_t = remove_cv_t< remove_reference_t<T> >;
 
 template<class T> using is_bool = std::is_same< remove_cvref_t<T>, bool >;
 
+#if !BOOST_WORKAROUND(BOOST_GCC, < 50000)
+
 template<class From, class To, class En = void>
 struct is_convertible_without_narrowing_impl:
     std::false_type {};
@@ -929,6 +931,14 @@ struct is_convertible_without_narrowing_impl:
 template<class From, class To>
 struct is_convertible_without_narrowing_impl<From, To,
     decltype( mp11::mp_identity_t<To[1]>{ std::declval<From>() }, void() )>: std::true_type {};
+
+#else
+
+template<class From, class To>
+struct is_convertible_without_narrowing_impl:
+    std::is_convertible<From, To> {};
+
+#endif
 
 template<class From, class To>
 struct is_convertible_without_narrowing:
