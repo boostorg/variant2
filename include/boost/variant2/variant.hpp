@@ -916,13 +916,23 @@ template<class T0, class T1, class T2, class T3, class T4, class T5, class T6, c
 
 // is_convertible_without_narrowing
 
+template<class T> using remove_reference_t = typename std::remove_reference<T>::type;
+template<class T> using remove_cv_t = typename std::remove_cv<T>::type;
+template<class T> using remove_cvref_t = remove_cv_t< remove_reference_t<T> >;
+
+template<class T> using is_bool = std::is_same< remove_cvref_t<T>, bool >;
+
 template<class From, class To, class En = void>
-struct is_convertible_without_narrowing:
+struct is_convertible_without_narrowing_impl:
     std::false_type {};
 
 template<class From, class To>
-struct is_convertible_without_narrowing<From, To, decltype( mp11::mp_identity_t<To[1]>{ std::declval<From>() }, void() )>:
-    std::true_type {};
+struct is_convertible_without_narrowing_impl<From, To,
+    decltype( mp11::mp_identity_t<To[1]>{ std::declval<From>() }, void() )>: std::true_type {};
+
+template<class From, class To>
+struct is_convertible_without_narrowing:
+    mp11::mp_if< is_bool<To>, is_bool<From>, is_convertible_without_narrowing_impl<From, To> > {};
 
 // resolve_overload_*
 
@@ -2224,8 +2234,6 @@ template<class... T> constexpr bool operator>=( variant<T...> const & v, variant
 namespace detail
 {
 
-template<class T> using remove_cv_ref_t = typename std::remove_cv<typename std::remove_reference<T>::type>::type;
-
 template<class... T> variant<T...> const & extract_variant_base_( variant<T...> const & );
 
 #if BOOST_WORKAROUND( BOOST_MSVC, < 1930 )
@@ -2235,11 +2243,11 @@ template<class V> struct extract_vbase_impl
     using type = decltype( extract_variant_base_( std::declval<V>() ) );
 };
 
-template<class V> using extract_variant_base = remove_cv_ref_t< typename extract_vbase_impl<V>::type >;
+template<class V> using extract_variant_base = remove_cvref_t< typename extract_vbase_impl<V>::type >;
 
 #else
 
-template<class V> using extract_variant_base = remove_cv_ref_t< decltype( extract_variant_base_( std::declval<V>() ) ) >;
+template<class V> using extract_variant_base = remove_cvref_t< decltype( extract_variant_base_( std::declval<V>() ) ) >;
 
 #endif
 
@@ -2563,7 +2571,7 @@ template<template<class> class H, class V> struct hash_value_L
         auto const & t = unsafe_get<I::value>( v );
 
         std::size_t index = I::value;
-        std::size_t value = H<remove_cv_ref_t<decltype(t)>>()( t );
+        std::size_t value = H<remove_cvref_t<decltype(t)>>()( t );
 
         return hash_value_impl( index, value );
     }
