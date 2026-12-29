@@ -180,12 +180,26 @@ template<class Ch, class Tr>
   std::basic_ostream<Ch, Tr>&
     operator<<( std::basic_ostream<Ch, Tr>& os, monostate const& v );
 
+// hashing
+
+std::size_t hash_value( monostate const& v );
+
+template<class... T>
+  std::size_t hash_value( variant<T...> const& v );
+
 // bad_variant_access
 
 class bad_variant_access;
 
 } // namespace variant2
 } // namespace boost
+
+namespace std {
+
+template<class... T> struct hash< ::boost::variant2::variant<T...> >;
+template<> struct hash< ::boost::variant2::monostate >;
+
+} // namespace std
 ```
 
 ### variant
@@ -968,6 +982,32 @@ Effects: ::
   `os << "monostate"`.
 Returns: ::
   `os`.
+
+### Hashing (extension)
+
+`std::hash` and `boost::hash` support both `variant<T...>` and `monostate`.
+For a variant, they combine the index of the active alternative with the hash
+of its value, using the corresponding hash function for that alternative.
+A `monostate` always has the same hash value.
+
+The `std::hash<variant<T...>>` specialization is enabled when
+`std::hash<typename std::remove_const<Ti>::type>` is default constructible
+for every alternative `Ti`. To use `boost::hash<variant<T...>>`, include
+`<boost/container_hash/hash.hpp>` and ensure that each alternative supports
+`boost::hash`. The `hash_value` overloads are the customization for
+`boost::hash`.
+
+```
+#include <boost/container_hash/hash.hpp>
+#include <boost/variant2/variant.hpp>
+#include <string>
+#include <unordered_set>
+
+using key = boost::variant2::variant<int, std::string>;
+
+std::unordered_set<key> standard_hash_keys;
+std::unordered_set<key, boost::hash<key>> boost_hash_keys;
+```
 
 ### bad_variant_access
 
