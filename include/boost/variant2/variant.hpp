@@ -25,6 +25,12 @@
 #include <cerrno>
 #include <limits>
 
+#if !defined(BOOST_NO_CXX20_HDR_FORMAT)
+# include <format>
+# include <string_view>
+# include <tuple>
+#endif
+
 //
 
 // constexpr destructors
@@ -2535,6 +2541,115 @@ std::basic_ostream<Ch, Tr>& operator<<( std::basic_ostream<Ch, Tr>& os, variant<
     return mp11::mp_with_index<1 + sizeof...(T)>( v.index(),
         detail::ostream_insert_L<Ch, Tr, T1, T...>{ os, v } );
 }
+
+// std::format support
+
+#if !defined(BOOST_NO_CXX20_HDR_FORMAT)
+
+namespace detail
+{
+
+template<class T, class Ch> struct is_formattable: public std::is_default_constructible< std::formatter<T, Ch> >
+{
+};
+
+} // namespace detail
+
+} // namespace variant2
+} // namespace boost
+
+template<> class std::formatter< boost::variant2::monostate >
+{
+private:
+
+    std::formatter<std::string_view, char> fmt_;
+
+public:
+
+    constexpr auto parse( std::format_parse_context& ctx )
+    {
+        return fmt_.parse( ctx );
+    }
+
+    template<class Context> auto format( boost::variant2::monostate const& /*t*/, Context& ctx ) const
+    {
+        return fmt_.format( "monostate", ctx );
+    }
+
+#if defined(__cpp_lib_format_ranges) && __cpp_lib_format_ranges >= 202207L
+
+    constexpr void set_debug_format()
+    {
+        fmt_.set_debug_format();
+    }
+
+#endif
+};
+
+template<class... T>
+    requires (sizeof...(T) > 0 && (boost::variant2::detail::is_formattable<T, char>::value && ...))
+class std::formatter< boost::variant2::variant<T...> >
+{
+private:
+
+    std::tuple<std::formatter<T, char>...> fmt_;
+
+public:
+
+    constexpr auto parse( std::format_parse_context& ctx )
+    {
+        std::format_parse_context::iterator r = ctx.begin();
+        bool first = true;
+
+        boost::mp11::tuple_for_each( fmt_, [&]( auto& fmt )
+        {
+            auto it = fmt.parse( ctx );
+
+            if( first || it < r )
+            {
+                r = it;
+            }
+
+            first = false;
+        });
+
+        return r;
+    }
+
+    template<class Context> auto format( boost::variant2::variant<T...> const& v, Context& ctx ) const
+    {
+        return boost::mp11::mp_with_index<sizeof...(T)>( v.index(), [&]( auto I )
+        {
+            return std::get<I>( fmt_ ).format( boost::variant2::unsafe_get<I>( v ), ctx );
+        });
+    }
+
+#if defined(__cpp_lib_format_ranges) && __cpp_lib_format_ranges >= 202207L
+
+    constexpr void set_debug_format()
+    {
+        boost::mp11::tuple_for_each( fmt_, [&]( auto& fmt )
+        {
+            if constexpr (requires { fmt.set_debug_format(); })
+            {
+                fmt.set_debug_format();
+            }
+        });
+    }
+
+#endif
+};
+
+template<> class std::formatter< boost::variant2::variant<> >: public std::formatter<void>
+{
+};
+
+namespace boost
+{
+namespace variant2
+{
+
+#endif
 
 // hashing support
 
