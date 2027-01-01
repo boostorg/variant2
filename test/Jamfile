@@ -195,3 +195,5 @@ run variant_value_construct2.cpp ;
 
 run is_formattable.cpp ;
 run variant_format.cpp ;
+
+compile variant_formattable.cpp ;
