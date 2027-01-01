@@ -11,6 +11,7 @@ https://www.boost.org/LICENSE_1_0.txt
 ## Changes in 1.94.0
 
 * Disallow narrowing conversions when constructing a variant from a value, as per https://wg21.link/p0608[P0608].
+* Add support for `std::format`.
 
 ## Changes in 1.91.0
 
